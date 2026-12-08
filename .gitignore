@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+nexus_data.json
+.env
+*.key
+*.zip
+dist/
