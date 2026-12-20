@@ -4,13 +4,13 @@
 
 function ingest(name,t,size,scope) {
 
-  const doc=/<html|<!doctype|<body|<head/i.test(t)? new DOMParser().parseFromString(t,"text/html"):null,{ F,score }=analyse(t,doc),id="app:"+name,old=DB.assets[id],q=s => doc? [...doc.querySelectorAll(s)]:[];
+  const py=isPy(name),doc=!py&&/<html|<!doctype|<body|<head/i.test(t)? new DOMParser().parseFromString(t,"text/html"):null,{ F,score }=py? analysePy(t):analyse(t,doc),id="app:"+name,old=DB.assets[id],q=s => doc? [...doc.querySelectorAll(s)]:[];
 
   const hosts=[...new Set(q("script[src]").filter(s => /^(https?:)?\/\//i.test(s.getAttribute("src"))).map(s => hostOf(s.getAttribute("src"))).filter(Boolean))].slice(0,10);
 
-  const eps=[...new Set([...t.matchAll(/fetch\(\s*["'`]([^"'`]+)/g)].map(m => /^https?:\/\//i.test(m[1])? (hostOf(m[1])||"?"):"same-origin"))].slice(0,8);
+  const eps=[...new Set([...t.matchAll(py? /(?:(?:requests|httpx)\.(?:get|post|put|patch|delete)|urlopen)\(\s*["']([^"']+)/g:/fetch\(\s*["'`]([^"'`]+)/g)].map(m => /^https?:\/\//i.test(m[1])? (hostOf(m[1])||"?"):"same-origin"))].slice(0,8);
 
-  const surf={ src: (t.match(/location\.(?:hash|search|href)|document\.referrer|window\.name|addEventListener\(\s*["']message/g)||[]).length,eps,fields: q("input,textarea,select").length,hosts,inl: q("script:not([src])").length>0||/\son\w+\s*=\s*["']/.test(t) };
+  const surf={ src: py? 0:(t.match(/location\.(?:hash|search|href)|document\.referrer|window\.name|addEventListener\(\s*["']message/g)||[]).length,eps,fields: q("input,textarea,select").length,hosts,inl: !py&&q("script:not([src])").length>0||!py&&/\son\w+\s*=\s*["']/.test(t) };
 
   DB.edges=DB.edges.filter(e => e.src!=id);
   DB.nodes[id]={ id,type: "app",label: name };
@@ -67,8 +67,11 @@ function ingest(name,t,size,scope) {
 
   const ver=old? old.ver+1:1,hist=(old? old.hist:[]).concat([{ v: ver,score,ts: Date.now(),nw,rs }]);
 
-  DB.assets[id]={ id,name,ver,scope: scope||(old? old.scope:""),score,F: merged,surf,hist,size,deep: { checks: deepScan(t) } };
+  DB.assets[id]={ id,name,ver,scope: scope||(old? old.scope:""),score,F: merged,surf,hist,size,deep: { checks: py? []:deepScan(t) } };
 
+  SOURCES.set(id,t);
+  delete AI_OUT[id+"|red"];
+  delete AI_OUT[id+"|blue"];
   emit("asset_ingested","you",id,"v"+ver+" score "+score+", "+nw+" new, "+rs+" resolved");
   return id
 }

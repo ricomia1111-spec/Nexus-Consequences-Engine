@@ -24,6 +24,34 @@ HOSTILE = """<html><head><title><img src=x onerror=window.pwned=1></title></head
 NAME = "'\"><img src=x onerror=window.pwned=5>.html"
 
 
+class PythonAndClaudeTest(unittest.TestCase):
+    """Python files are scanned, and the API key and source code are never saved."""
+
+    def test_python_scan_and_key_handling(self):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page, sent = browser.new_page(), []
+
+            def reply(route):
+                sent.append(route.request.post_data or "")
+                route.fulfill(status=200, headers={"access-control-allow-origin": "*"}, content_type="application/json",
+                              body='{"content":[{"type":"text","text":"FOUND <img src=x>"}],"usage":{},"stop_reason":"end_turn"}')
+
+            page.route("https://api.anthropic.com/**", reply)
+            page.goto(PAGE)
+            page.evaluate("""t => { CUR = ingest('a.py', t, t.length); TAB = 'red'; location.hash = 'upload'; route() }""",
+                          '# eval(x)\npassword = "hunter2hunter2"\neval(data)\n')
+            hits = page.evaluate("DB.assets[CUR].F.map(f => [f.title, f.count])")
+            self.assertIn(["Python eval() or exec()", 1], hits)
+            page.fill("#aikey", "test-key-not-real")
+            page.click("[data-airun=red]")
+            page.wait_for_function("document.querySelector('#ai-red').textContent.includes('FOUND')")
+            self.assertEqual(page.locator("#ai-red img").count(), 0)
+            self.assertNotIn("hunter2", "".join(sent))
+            self.assertNotIn("test-key-not-real", page.evaluate("JSON.stringify(localStorage)"))
+            browser.close()
+
+
 class HostileInputTest(unittest.TestCase):
     """Import a malicious file, render every screen, and check nothing was injected."""
 

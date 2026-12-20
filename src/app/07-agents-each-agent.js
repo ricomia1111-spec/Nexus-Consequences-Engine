@@ -73,7 +73,7 @@ const AGENT_RUNS={
 },
   "Doc Agent": () => {
     const A=assets();
-    if(!A.length) return note("No documents yet. Upload HTML or JavaScript files on the Pentest page.");
+    if(!A.length) return note("No documents yet. Upload HTML, JavaScript or Python files on the Pentest page.");
 
     return A.map(a => `<div class="c"><b>${esc(a.name)}</b> <span class="meta">v${a.ver} · ${((a.size||0)/1024).toFixed(1)} KB · ${a.surf.fields} form field(s) · ${a.surf.hosts.length} script host(s)${a.scope? " · scope: "+esc(a.scope):""}</span></div>`).join("")  
 },

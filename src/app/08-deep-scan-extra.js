@@ -98,9 +98,9 @@ function blueRun(A) {
 }
 
 function redV(A) {
-  return redRun(A)
+  return aiPanel(A,"red")+'<h2 style="margin-top:20px">Rule-based checks (no AI)</h2>'+redRun(A)
 }
 
 function blueV(A) {
-  return blueRun(A)
+  return aiPanel(A,"blue")+'<h2 style="margin-top:20px">Rule-based checks (no AI)</h2>'+blueRun(A)
 }
